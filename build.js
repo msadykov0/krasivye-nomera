@@ -53,8 +53,8 @@ for (const line of read(tsvF).split('\n')) {
   const pr = (c[4] || '').split('/').map(s => +s.replace(/\D/g, '') || 0);
   const price = pr[0] || 0, disc = pr[1] || Math.round(price * 0.8);   // без аукциона цена со скидкой 20%
   const p = prevMap.get(key);
-  const since = state === 'free' ? (p && p[5] === 'free' && p[12] ? p[12] : (prev ? day(now) : '')) : '';   // в самый первый запуск дату «свободен с» не знаем
-  out.push([key, c[1], k, dnice(dig), iso(final), state, doubt, apps.get(key) || '', price, kind, daysAt, day(first), since, disc]);
+  const since = state === 'free' ? (p && p[5] === 'free' ? (p[12] || '') : (prev ? day(now) : '')) : '';   // в самый первый запуск дату «свободен с» не знаем
+  out.push([key, c[1], k, dnice(dig), iso(final), state, doubt, apps.get(key) || '', price, kind, daysAt, day(first), since, disc, fut.length ? iso(fut[0].d) : ""]);
 }
 // вчерашние записи для номеров, чьи страницы сегодня не скачались
 let kept = 0;
