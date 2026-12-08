@@ -1,0 +1,29 @@
+name: Обновление номеров
+on:
+  schedule:
+    - cron: '0 2 * * *'      # 08:00 по Бишкеку
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TZ: Asia/Bishkek
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка доступа к nomer.srs.kg
+        run: curl -sS -m 60 -o /dev/null -w 'HTTP %{http_code}, %{time_total} c\n' -A "Mozilla/5.0" https://nomer.srs.kg/auctions.xhtml
+      - name: Сбор данных
+        run: bash update-ci.sh
+      - name: Сохранить данные
+        run: |
+          git config user.name "nomer-bot"
+          git config user.email "nomer-bot@users.noreply.github.com"
+          git add data/data.json data/track.txt
+          git diff --cached --quiet || git commit -m "Данные $(date +%d.%m.%Y)"
+          git push
