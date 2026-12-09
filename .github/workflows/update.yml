@@ -1,8 +1,15 @@
 name: Обновление номеров
 on:
   schedule:
-    - cron: '0 2 * * *'      # 08:00 по Бишкеку
+    # GitHub может пропустить или задержать запуск по расписанию, поэтому их несколько (время по Бишкеку)
+    - cron: '17 2 * * *'     # 08:17
+    - cron: '17 7 * * *'     # 13:17
+    - cron: '17 13 * * *'    # 19:17
+    - cron: '37 18 * * *'    # 00:37 — после выхода номеров в бронь
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml', 'update-ci.sh', 'build.js', 'parse.awk', 'crawl.sh', 'fetch.sh']
 permissions:
   contents: write
 concurrency:
