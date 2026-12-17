@@ -4,3 +4,6 @@ apps.tsv
 keys.txt
 plates.tsv
 pages/
+disc50/all*.tsv
+disc50/*.miss
+disc50/log_*.txt
