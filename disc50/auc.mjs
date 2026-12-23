@@ -8,7 +8,7 @@ export const iso = d => `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d
 export const T = s => { const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(s); return new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))); };   // «настенное» время Бишкека как UTC
 export const cat = s => s[0] === s[1] && s[1] === s[2] ? 1 : (s[0] === s[1] || s[1] === s[2]) ? 2 : s[0] === s[2] ? 3 : 0;
 export const dnice = d => d[0] === d[1] && d[1] === d[2] ? 'ХХХ' : d[0] !== '0' && d[1] === '0' && d[2] === '0' ? 'Х00' : d[0] === '0' && d[1] === '0' ? '00Х' : d[0] === '0' && d[2] === '0' ? '0Х0' : d[0] === d[2] ? 'ХYХ' : '';
-export const pretty = k => !!cat(k.slice(6)) || ['ХХХ', 'Х00', '00Х', '0Х0'].includes(dnice(k.slice(3, 6)));
+export const pretty = k => !!cat(k.slice(6));   // серии из трёх разных букв владельцу не нужны — не собираем совсем
 export const add3 = s => { const d = T(s.slice(0, 10)), t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 3, 1)); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(d.getUTCDate(), last)); return iso(t).slice(0, 10); };
 const plus = (s, n) => { const d = T(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const monday = s => { let d = plus(s.slice(0, 10), 1); while (T(d).getUTCDay() !== 1) d = plus(d, 1); return d.slice(0, 10); };   // первый понедельник после дня s
@@ -77,7 +77,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   out.sort((a, b) => a[4] < b[4] ? -1 : a[4] > b[4] ? 1 : a[2] - b[2]);
   const cnt = s => out.filter(r => r[5] === s).length;
   console.error(`аукционные: ключей ${keys.size}, открыто страниц ${todo.length} (не скачалось ${bad}), в файле ${out.length}: аукцион ${cnt('auction')}, ждут ${cnt('wait')}, свободны ${cnt('free')}, брони ${cnt('busy')}; продано ${sold}`);
-  if (bad > todo.length * .2 + 5 || (prev && prev.plates.length < 9000 && out.length < prev.plates.length * .5)) { console.error('СТОП: данных подозрительно мало'); process.exit(3); }
+  if (bad > todo.length * .2 + 5 || (prev && out.length < prev.plates.filter(r => pretty(r[0])).length * .5)) { console.error('СТОП: данных подозрительно мало'); process.exit(3); }
   fs.writeFileSync(dataF, JSON.stringify({ asof: now, trackSince: prev?.trackSince || today, counts: { all: out.length, free: cnt('free'), busy: cnt('busy'), wait: cnt('wait'), auction: cnt('auction') }, plates: out }));
   fs.writeFileSync(cacheF, JSON.stringify(nc));
   fs.writeFileSync(trackF, track.sort().join('\n') + '\n');
