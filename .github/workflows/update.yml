@@ -1,15 +1,11 @@
 name: Обновление номеров
 on:
   schedule:
-    # GitHub может пропустить или задержать запуск по расписанию, поэтому их несколько (время по Бишкеку)
-    - cron: '17 2 * * *'     # 08:17
-    - cron: '17 7 * * *'     # 13:17
-    - cron: '17 13 * * *'    # 19:17
-    - cron: '37 18 * * *'    # 00:37 — после выхода номеров в бронь
+    # Каталог и аукционы собираются за минуты. GitHub может задержать или пропустить запуск, поэтому их много (время по Бишкеку)
+    - cron: '20 18 * * *'         # 00:20 — после ночного выхода номеров
+    - cron: '20 19-23/2 * * *'    # 01:20, 03:20, 05:20
+    - cron: '20 1-16 * * *'       # 07:20 … 22:20 каждый час
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/update.yml', 'update-ci.sh', 'build.js', 'parse.awk', 'crawl.sh', 'fetch.sh']
 permissions:
   contents: write
 concurrency:
@@ -23,15 +19,17 @@ jobs:
       TZ: Asia/Bishkek
     steps:
       - uses: actions/checkout@v4
-      - name: Проверка доступа к nomer.srs.kg
-        run: curl -sS -m 60 -o /dev/null -w 'HTTP %{http_code}, %{time_total} c\n' -A "Mozilla/5.0" https://nomer.srs.kg/auctions.xhtml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Сбор данных
-        run: bash update-ci.sh
-      - name: Сохранить данные
+        run: bash disc50/run.sh
+      - name: Сохранить
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "nomer-bot"
           git config user.email "nomer-bot@users.noreply.github.com"
-          git add data/data.json data/track.txt
-          git diff --cached --quiet || git commit -m "Данные $(date +%d.%m.%Y)"
-          git pull --rebase -q || true
-          git push
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Данные $(date +'%d.%m.%Y %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1

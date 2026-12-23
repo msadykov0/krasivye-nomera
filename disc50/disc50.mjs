@@ -1,4 +1,4 @@
-// Номера со скидкой (каталог all.tsv) -> data/disc50.json для вкладок «Скидка 50%».
+// Все красивые номера без аукциона (catalog.mjs → all.tsv) -> data/disc50.json: свободные и в брони, со скидкой 20% и 50%.
 // Полная цена и последний аукцион безаукционного номера не меняются — берём из кэша (data/disc50-cache.json),
 // страницу открываем только для новых номеров и для тех, что в брони (срок брони).
 // node disc50.mjs all.tsv ../data/disc50.json ../data/disc50-cache.json [P=6]
@@ -9,10 +9,10 @@ const dnice = d => d[0] === d[1] && d[1] === d[2] || d[0] !== '0' && d[1] === '0
 let cache = {}; try { cache = JSON.parse(fs.readFileSync(cacheF, 'utf8')); } catch { }
 const seen = new Set(), list = [];
 for (const l of fs.readFileSync(inT, 'utf8').split('\n')) {
-  const m = l.match(/region=(\d+) symbols=(\d{3})([A-Z]{3})\t%\t[^\t]*\t(\d*)\t(notSold|booked)/); if (!m) continue;
-  const key = `${m[1].padStart(2, '0')}_${m[2]}${m[3]}`; if (seen.has(key)) continue; seen.add(key);
-  if (!cat(m[3]) && !dnice(m[2])) continue;                                   // только красивые
-  list.push({ key, reg: m[1], sym: m[2] + m[3], price: +m[4], busy: m[5] === 'booked' });
+  const m = l.match(/^((\d\d)_(\d{3})([A-Z]{3}))\t(\d+)\t(free|busy)/); if (!m) continue;   // строки catalog.mjs
+  const key = m[1]; if (seen.has(key)) continue; seen.add(key);
+  if (!cat(m[4]) && !dnice(m[3])) continue;                                   // только красивые
+  list.push({ key, reg: +m[2], sym: m[3] + m[4], price: +m[5], busy: m[6] === 'busy' });
 }
 const dt = s => { const m = s.match(/(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/); return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}` : ''; };
 const txt = h => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, '').replace(/\s+/g, ' ');
@@ -42,13 +42,10 @@ await Promise.all(Array.from({ length: P }, async () => {
 }));
 const now = new Date(Date.now() + 6 * 36e5), p2 = n => String(n).padStart(2, '0');
 const asof = `${now.getUTCFullYear()}-${p2(now.getUTCMonth() + 1)}-${p2(now.getUTCDate())} ${p2(now.getUTCHours())}:${p2(now.getUTCMinutes())}`;
-const lim = new Date(now); lim.setUTCDate(lim.getUTCDate() + 90);
 const out = [];
 for (const x of list) {
   const c = cache[x.key]; if (!c || !c[0]) continue;
   const full = c[0], last = c[1], price = x.price;                                // цена со страницы, иначе из каталога
-  const is50 = Math.abs(price * 2 - full) <= 2;
-  if (!is50) { if (!last) continue; const d = new Date(last.replace(' ', 'T') + 'Z'); d.setUTCMonth(d.getUTCMonth() + 6); if (d > lim) continue; }
   out.push([x.key, full, price, x.busy ? 'busy' : 'free', last, x.dl || '']);
 }
 if (out.length < 1000) { console.error(`слишком мало номеров (${out.length}) — файл не перезаписан`); process.exit(1); }

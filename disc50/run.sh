@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Ежедневный сбор номеров со скидкой → data/disc50.json (запуск из GitHub Actions)
-set -e; cd "$(dirname "$0")"
-parts="0:49 50:149 150:299 300:499 500:749 750:999"
-for p in $parts; do f=${p%:*}; t=${p#*:}; OUT=all_$f.tsv FROM=$f TO=$t bash all.sh 2> log_$f.txt & done; wait
-tail -n1 log_*.txt || true; cat all_*.tsv > all.tsv; cat all_*.miss > all.miss 2>/dev/null || true
-echo "каталог: $(wc -l < all.tsv) строк, переполненных групп: $(wc -l < all.miss)"
-node disc50.mjs all.tsv ../data/disc50.json ../data/disc50-cache.json 6
+# Сбор данных сайта (GitHub Actions): каталог → data/disc50.json; аукционы → data/data.json. Части независимы: сбой одной не портит другую.
+cd "$(dirname "$0")"; rc=0
+# в полночь сайт занят выходом номеров — не нагружаем его с 23:15 до 00:12
+hm=$(date +%H%M); if [ "$hm" -ge 2315 ] || [ "$hm" -lt 0012 ]; then s=$(( $(date -d "$([ "$hm" -ge 2315 ] && echo tomorrow || echo today) 00:12" +%s) - $(date +%s) )); echo "жду 00:12 ($s с)"; sleep "$s"; fi
+echo "== каталог $(date +%T)"
+MAXMIN=50 node catalog.mjs all.tsv 8 && node disc50.mjs all.tsv ../data/disc50.json ../data/disc50-cache.json 6 || { echo "::error::скидки не обновлены"; rc=1; }
+echo "== аукционы $(date +%T)"
+MAXMIN=25 node auctions.mjs plan plan.tsv "$(date -d '+60 days' +%F)" 5 && MAXMIN=20 node auctions.mjs failed failed.tsv "$(date -d '-3 days' +%F)" 5 \
+  && PLANTO=$(date -d "+59 days" +%F) node auc.mjs plan.tsv failed.tsv ../data/data.json ../data/track.txt 6 || { echo "::error::аукционы не обновлены"; rc=1; }
+echo "== готово $(date +%T)"; exit $rc
