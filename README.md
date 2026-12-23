@@ -1,6 +1,6 @@
 # Номера KG: данные сайта
 
-Сайт: https://kg-plates-7421.netlify.app
+Сайт: https://kg-plates.netlify.app
 
 GitHub Actions собирает данные с nomer.srs.kg (`disc50/run.sh`) и сохраняет их в `data/`; сайт берёт файлы отсюда.
 
