@@ -6,6 +6,8 @@ hm=$(date +%H%M); if [ "$hm" -ge 2315 ] || [ "$hm" -lt 0012 ]; then s=$(( $(date
 echo "== каталог $(date +%T)"
 MAXMIN=50 node catalog.mjs all.tsv 8 && node disc50.mjs all.tsv ../data/disc50.json ../data/disc50-cache.json 6 || { echo "::error::скидки не обновлены"; rc=1; }
 echo "== аукционы $(date +%T)"
+# выиграли, но не выкупили: номер снова ждёт аукциона, а в «Өткөн жок» его нет. Сбой этого списка остальному не мешает
+rm -f unpaid.tsv; MAXMIN=5 node auctions.mjs unpaid unpaid.tsv "$(date -d "-60 days" +%F)" 3 || echo "::warning::список невыкупленных не получен"
 MAXMIN=25 node auctions.mjs plan plan.tsv "$(date -d '+120 days' +%F)" 5 && MAXMIN=20 node auctions.mjs failed failed.tsv "$(date -d '-3 days' +%F)" 5 \
-  && PLANTO=$(date -d "+119 days" +%F) node auc.mjs plan.tsv failed.tsv ../data/data.json ../data/track.txt 6 || { echo "::error::аукционы не обновлены"; rc=1; }
+  && { cat unpaid.tsv >> failed.tsv 2>/dev/null || true; } && PLANTO=$(date -d "+119 days" +%F) node auc.mjs plan.tsv failed.tsv ../data/data.json ../data/track.txt 6 || { echo "::error::аукционы не обновлены"; rc=1; }
 echo "== готово $(date +%T)"; exit $rc

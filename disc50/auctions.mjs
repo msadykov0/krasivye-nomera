@@ -1,10 +1,10 @@
 // Список аукционов nomer.srs.kg/auctions.xhtml → TSV «key⇥гггг-мм-дд чч:мм⇥заявки». Страницы качаем параллельно, у каждого потока своя сессия.
-// node auctions.mjs plan|failed out.tsv до_или_с(гггг-мм-дд) [P=5]     plan: назначенные до даты; failed: «Өткөн жок» с даты
+// node auctions.mjs plan|failed|unpaid out.tsv до_или_с(гггг-мм-дд) [P=5]     plan: назначенные до даты; failed: «Өткөн жок» с даты; unpaid: «Сатып алынган жок» (выиграли, но не выкупили) с даты
 import fs from 'fs';
 const [, , mode, outF, border, Pc = '5'] = process.argv;
 const U = 'https://nomer.srs.kg/auctions.xhtml', UA = { 'User-Agent': 'Mozilla/5.0' }, sleep = ms => new Promise(r => setTimeout(r, ms));
 const LIMIT = Date.now() + (+process.env.MAXMIN || 60) * 6e4, SIZE = 10;   // больше 10 строк за раз сайт не отдаёт
-const want = `kg.infocom.auction.enums.AuctionStatus@${mode === 'plan' ? 1 : 9}`;
+const want = `kg.infocom.auction.enums.AuctionStatus@${{ plan: 1, unpaid: 8 }[mode] || 9}`;
 class Session {
   async open() {
     const r = await fetch(U, { headers: UA, signal: AbortSignal.timeout(40000) }); const h = await r.text();
