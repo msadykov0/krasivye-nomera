@@ -55,7 +55,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (ok) got.set(k, ok); else bad++;
       if ((got.size + bad) % 500 === 0) console.error(`${got.size + bad}/${todo.length}`); } }));
   const RN = { '01': 'Бишкек ш.', '02': 'Ош ш.', '03': 'Баткен обл.', '04': 'Жалал-Абад обл.', '05': 'Нарын облусу', '06': 'Ош обл.', '07': 'Талас обл.', '08': 'Чүй обл.', '09': 'Ысык-Көл обл.' };
-  const out = [], track = [], nc = {}; let sold = 0; const far = plus(today, 75);
+  const out = [], track = [], nc = {}; let sold = 0; const far = plus(today, 125);
   for (const k of keys) {
     const g = got.get(k), r = pm.get(k), p = plan.get(k), ser = k.slice(6), dig = k.slice(3, 6);
     const c = cache[k];
@@ -69,7 +69,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const st = !g || g.auction ? 'auction' : g.pay ? 'busy' : g.free ? 'free' : ''; if (!st) continue;
     let fin, kind; if (st === 'auction') [fin, kind] = exit(first, last, next, now); else { fin = last || first; kind = 'прошёл'; }
     if (st === 'auction' && (next || last).slice(0, 10) > plus(add3(first), 45)) continue;  // выставляют годами (серия AFL): правило 3 месяцев не действует, дату выхода не знаем
-    if (fin > far) continue;                                                            // на сайте — ближайшие ~60 дней
+    if (fin > far) continue;                                                            // на сайте — ближайшие 120 дней (с запасом, точно отсекает страница)
     const wait = st === 'auction' && add3(first) <= today && !(next && next > now);
     const since = st === 'free' ? (r && r[5] === 'free' ? r[12] || '' : today) : '';
     out.push([k, RN[k.slice(0, 2)] || '', cat(ser), dnice(dig), fin, wait ? 'wait' : st, 0, p?.apps || '', price, kind, Math.round((T(fin) - T(first)) / 864e4) / 10, first.slice(0, 10), since, g?.disc || Math.round(price * .8), next && next > now ? next : '', add3(first), kind, last]);
