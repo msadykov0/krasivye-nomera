@@ -1,6 +1,6 @@
 // Номера, которые ещё на аукционе → data/data.json. Дата выхода в бронь считается по правилу сайта (проверено на снимках 16–23.12.2026):
 //  D = первый аукцион + 3 месяца. Если назначен аукцион не раньше D — номер выходит после него (kind=set).
-//  Если в день D аукциона не назначено — выходит в 00:00 дня D (kind=gap). Новые аукционы публикуются по понедельникам, поэтому дальше — оценка (kind=est).
+//  Если в день D аукциона не назначено — выходит в 00:00 дня D (kind=gap). Новые аукционы публикуются по понедельникам, поэтому дальше день D — оценка (kind=est).
 // node auc.mjs plan.tsv failed.tsv ../data/data.json ../data/track.txt [P=8]      KEYS=файл — добавить ключи к проверке
 import fs from 'fs'; import { fileURLToPath } from 'url';
 const p2 = n => String(n).padStart(2, '0');
@@ -13,18 +13,12 @@ export const add3 = s => { const d = T(s.slice(0, 10)), t = new Date(Date.UTC(d.
 const plus = (s, n) => { const d = T(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const monday = s => { let d = plus(s.slice(0, 10), 1); while (T(d).getUTCDay() !== 1) d = plus(d, 1); return d.slice(0, 10); };   // первый понедельник после дня s
 // → [дата выхода 'гггг-мм-дд чч:мм', kind]
+// Назначенных аукционов впереди нет — считаем, что номер выйдет в 00:00 дня D (28.12.2026–02.01.2027 так вышли все 189 из 189). Назначат новый — дата пересчитается сама.
 export function exit(first, last, next, now) {
-  const D = add3(first), D0 = D + ' 00:00', today = now.slice(0, 10);
-  let t = next && next > now ? next : '';
+  const D = add3(first), D0 = D + ' 00:00', today = now.slice(0, 10), t = next && next > now ? next : '';
   if (t && t.slice(0, 10) >= D) return [t, 'set'];
-  if (!t) {
-    if (D <= today) return [D > (last || '').slice(0, 10) ? D0 : last, 'gap'];          // срок настал: вот-вот переведут
-    const M = monday(today); if (D <= M) return [D0, 'gap'];
-    t = [plus((last || now).slice(0, 10), 14), plus(M, 3)].sort().at(-1).slice(0, 10) + (last || ' 12:00').slice(-6);
-    if (t.slice(0, 10) >= D) return [t, 'est'];
-  } else if (D <= monday(t)) return [D0, 'gap'];
-  for (let i = 0; i < 12; i++) { if (t.slice(0, 10) >= D) return [t, 'est']; if (D <= monday(t)) return [D0, 'est']; t = plus(t, 14); }
-  return [D0, 'est'];
+  if (!t && D <= today) return [D > (last || '').slice(0, 10) ? D0 : last, 'gap'];      // срок настал: вот-вот переведут
+  return [D0, D <= monday(t || today) ? 'gap' : 'est'];
 }
 const dt = s => `${s.slice(6, 10)}-${s.slice(3, 5)}-${s.slice(0, 2)} ${s.slice(11, 16)}`;
 export function parsePage(h) {
