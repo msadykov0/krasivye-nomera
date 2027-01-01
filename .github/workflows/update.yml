@@ -1,10 +1,8 @@
 name: Обновление номеров
 on:
   schedule:
-    # Каталог и аукционы собираются за минуты. GitHub может задержать или пропустить запуск, поэтому их много (время по Бишкеку)
-    - cron: '20 18 * * *'         # 00:20 — после ночного выхода номеров
-    - cron: '20 19-23/2 * * *'    # 01:20, 03:20, 05:20
-    - cron: '20 1-16 * * *'       # 07:20 … 22:20 каждый час
+    # GitHub пропускает большую часть запусков по расписанию, поэтому пробуем трижды в час, а лишние сразу завершаются (шаг «Свежесть»)
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,13 +17,24 @@ jobs:
       TZ: Asia/Bishkek
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Свежесть
+        id: fresh
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          # днём обновляем не чаще раза в 40 минут, ночью (00:30–07:00) раза в 100; с 23:15 run.sh сам дождётся 00:12
+          hm=$((10#$(date +%H%M))); asof=$(head -c 40 data/data.json | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}')
+          age=$(( ($(date +%s) - $(date -d "$asof" +%s)) / 60 )); need=40; if [ $hm -ge 30 ] && [ $hm -lt 700 ]; then need=100; fi
+          echo "данным $age мин, нужно $need"; if [ $age -lt $need ] && [ $hm -ge 12 ] && [ $hm -lt 2315 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - name: Сбор данных
+        if: ${{ steps.fresh.outputs.skip != '1' }}
         run: bash disc50/run.sh
       - name: Сохранить
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.fresh.outputs.skip != '1' }}
         run: |
           git config user.name "nomer-bot"
           git config user.email "nomer-bot@users.noreply.github.com"
